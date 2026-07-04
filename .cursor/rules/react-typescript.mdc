@@ -1,0 +1,64 @@
+---
+description: React and TypeScript coding conventions
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# React & TypeScript Conventions
+
+## Components
+
+- Use functional components only.
+- Props types used outside the component file live in `types/<name>.ts` and are imported with `import type`.
+- File-local props may use an inline `type FooProps = { ... }` above the component — but do not export them.
+- Default export for components: `export default Foo`.
+- Keep components focused on rendering; move logic to `hooks/` (feature/domain) or `lib/` (global pure utilities).
+
+## Hooks
+
+- Prefix with `use`, place in `src/hooks/` (or define next to a context provider — see below).
+- Return an object with named fields: `{ form, onSubmit, isLoading, error }`.
+- Private helpers stay in the hook file (not exported).
+- Types used by the hook belong in `types/` — import them, never re-export.
+- Context-colocated hooks are allowed when tightly coupled to a provider (e.g. `useChat` in `chat-context.tsx`). Re-export from `hooks/` so consumers import `@/hooks/useChat`.
+
+## Schemas & types
+
+- Schemas validate data; all exported types live in `types/` — never duplicate shape definitions inline.
+- Schema-derived types use `z.infer`; other exported types are defined directly in `types/`.
+- Do not `export type` from hooks, components, context, or utils.
+- Use `.strict()` on object schemas when appropriate.
+- Discriminated unions: separate schema per variant, composed with `.or()`.
+
+## Enums
+
+- Import enums as default: `import FormRequestFieldType from "@/enums/form-request-field-type"`.
+- Compare with enum constants, not magic numbers.
+
+## UI components (shadcn-first)
+
+- `components/ui/` holds everything installed from shadcn/ui — never hand-roll a primitive that shadcn already ships.
+- shadcn files are exempt from project export/type conventions; do not refactor them for consistency.
+- When a new UI primitive is needed:
+  1. Check [shadcn components](https://ui.shadcn.com/docs/components) first.
+  2. If available → `pnpm dlx shadcn@latest add <component-name>`.
+  3. If unavailable → implement manually in `components/ui/`.
+- In applicative components, compose from `@/components/ui/*` — do not duplicate shadcn markup inline.
+- Use Tailwind utility classes for layout and one-off styling in feature components.
+
+## File naming
+
+| Kind | Convention | Example |
+|------|------------|---------|
+| Component folder | kebab-case | `form-submission-user-input/` |
+| Hook file | camelCase | `useFormSubmission.ts` |
+| Type/schema file | kebab-case | `form-request-field.ts` |
+| Enum file | kebab-case | `form-request-field-type.ts` |
+
+## Import order
+
+1. External packages (`react`, `zod`, etc.)
+2. `@/` aliased internal modules (`@/components/*`, `@/schemas/*`, `@/types/*`, `@/hooks/*`, etc.)
+3. Relative imports (siblings/colocated)
+
+Use `import type` for type-only imports.

@@ -4,10 +4,7 @@ import FormRequestFieldType from "@/enums/form-request-field-type";
 
 const RegularFormRequestFieldBaseSchema = BaseFormRequestFieldSchema.extend({
     type: z.literal(FormRequestFieldType.TEXT)
-    .or(z.literal(FormRequestFieldType.NUMBER))
-    .or(z.literal(FormRequestFieldType.DATE))
-    .or(z.literal(FormRequestFieldType.DATE_RANGE))
-    .or(z.literal(FormRequestFieldType.CHECKBOX)),
+        .or(z.literal(FormRequestFieldType.NUMBER)),
 })
 
 export default RegularFormRequestFieldBaseSchema;

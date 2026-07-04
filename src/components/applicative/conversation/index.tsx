@@ -1,5 +1,5 @@
-import UserMessage from "./user-message";
-import LlmMessage from "./llm-message";
+import UserMessage from "@/components/applicative/user-message";
+import LlmMessage from "@/components/applicative/llm-message";
 import { useChat } from "@/hooks/useChat";
 
 const Conversation = () => {

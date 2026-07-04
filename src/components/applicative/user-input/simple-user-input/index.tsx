@@ -7,24 +7,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
-import UserInputSchema from "@/schemas/user-input"
-import type UserInputType from "@/types/user-input"
-import { useChat } from "@/hooks/useChat"
+import { Controller } from "react-hook-form"
+import { useSimpleUserInput } from "@/hooks/useSimpleUserInput"
 
-const UserInput = () => {
-    const { sendMessage, isLoading, error } = useChat()
-
-    const form = useForm<UserInputType>({
-        resolver: zodResolver(UserInputSchema),
-        defaultValues: { message: "" },
-    })
-
-    const onSubmit = async (data: UserInputType) => {
-        await sendMessage(data.message)
-        form.reset()
-    }
+const SimpleUserInput = () => {
+    const { form, onSubmit, isLoading, error } = useSimpleUserInput()
 
     return (
         <form id="form-rhf-demo" onSubmit={form.handleSubmit(onSubmit)}>
@@ -60,4 +47,4 @@ const UserInput = () => {
     )
 }
 
-export default UserInput;
+export default SimpleUserInput;

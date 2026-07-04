@@ -10,7 +10,7 @@ import { sendChat } from "@/llm/client";
 import LlmMessageType from "@/enums/llm-message-type";
 import UserMessageType from "@/enums/user-message-type";
 import type FormRequest from "@/types/form-request";
-import type { ConversationEntry } from "@/types/conversation-entry";
+import type ConversationEntry from "@/types/conversation-entry";
 import type FormSubmissionUserMessage from "@/types/form-submission-user-message";
 import type LlmMessage from "@/types/llm-message";
 

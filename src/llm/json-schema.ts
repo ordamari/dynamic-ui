@@ -23,9 +23,6 @@ const formFieldItemSchema = {
                 FormRequestFieldType.TEXT,
                 FormRequestFieldType.NUMBER,
                 FormRequestFieldType.SELECT,
-                FormRequestFieldType.DATE,
-                FormRequestFieldType.DATE_RANGE,
-                FormRequestFieldType.CHECKBOX,
             ],
         },
         options: {

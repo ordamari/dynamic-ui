@@ -1,5 +1,5 @@
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import type { ConversationEntry } from "@/types/conversation-entry";
+import type ConversationEntry from "@/types/conversation-entry";
 import UserMessageType from "@/enums/user-message-type";
 import LlmMessageType from "@/enums/llm-message-type";
 

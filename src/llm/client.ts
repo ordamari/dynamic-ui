@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import LlmMessageSchema from "@/schemas/llm-message";
 import type LlmMessage from "@/types/llm-message";
-import type { ConversationEntry } from "@/types/conversation-entry";
+import type ConversationEntry from "@/types/conversation-entry";
 import { llmResponseJsonSchema } from "@/llm/json-schema";
 import { serializeHistory } from "@/llm/serialize-history";
 import { SYSTEM_PROMPT } from "@/llm/system-prompt";

@@ -8,7 +8,7 @@ FORM_REQUEST rules:
 - Include form.formId: a unique string (prefer UUID v4).
 - Include form.fields: an array of fields you invent at runtime.
 - Each field needs fieldId (unique string), label, and type (numeric):
-  TEXT=1, NUMBER=2, SELECT=3, DATE=4, DATE_RANGE=5, CHECKBOX=6
+  TEXT=1, NUMBER=2, SELECT=3
 - SELECT fields must include options: [{ label, value }]. For all other field types, set options to null.
 - Be domain-agnostic. Invent forms dynamically based on what information is missing.
 

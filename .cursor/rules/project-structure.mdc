@@ -1,0 +1,123 @@
+---
+description: Project folder and file layout conventions
+alwaysApply: true
+---
+
+# Project Structure
+
+## Top-level `src/` layout
+
+| Folder | Purpose |
+|--------|---------|
+| `components/applicative/` | Feature UI tied to chat domain (messages, user input, conversation) |
+| `components/ui/` | shadcn/ui components — add via CLI, do not hand-write unless unavailable |
+| `schemas/` | Zod validation schemas — source of truth for runtime data shapes |
+| `types/` | All exported/shared TypeScript types (schema-derived, props, hook values, etc.) |
+| `enums/` | Shared numeric/string enum constants |
+| `hooks/` | Feature/domain logic with React state or side effects (`use*.ts`) |
+| `context/` | React context providers, global orchestration state, and context-colocated hooks |
+| `llm/` | LLM client, system prompt, JSON schema, history serialization |
+| `lib/` | Global, framework-agnostic utilities (e.g. `cn`, formatters) |
+
+## Component folders
+
+- One feature per folder under `components/applicative/`, using **kebab-case** names.
+- Entry point is always `index.tsx` in the folder.
+- Colocate **subcomponents only** in the same folder (e.g. `form-field/index.tsx`).
+- Do not colocate helpers or business logic in component folders — see **Logic placement** below.
+- Do not put domain logic in `components/ui/` — keep UI primitives generic.
+
+## Logic placement
+
+| Kind | Location | Example |
+|------|----------|---------|
+| Feature/domain logic (React state, effects, form handling) | `hooks/` | `useFormSubmission.ts` |
+| Global app orchestration (shared chat state, provider wiring) | `context/` | `chat-context.tsx` |
+| Global, reusable pure functions (no React) | `lib/` | `lib/utils.ts` |
+| UI-only subcomponents | colocated under the feature folder | `form-field/` |
+
+- Private functions used only inside a hook may stay in that hook file — but not in component folders.
+
+## shadcn/ui (`components/ui/`)
+
+- `components/ui/` holds **everything installed from shadcn/ui** (primitives, blocks, chat components, etc.). Config lives in `components.json`.
+- **Before adding any UI primitive manually**, check the [shadcn component registry](https://ui.shadcn.com/docs/components).
+- If the component exists, add it with the CLI:
+
+  ```bash
+  pnpm dlx shadcn@latest add <component-name>
+  ```
+
+- shadcn-generated files in `components/ui/` are **exempt** from project conventions: they may use named exports, omit default exports, and export types inline. Do not refactor them to match applicative code style — this keeps CLI updates easy.
+- Only implement a component manually in `components/ui/` when shadcn does not provide it.
+- Custom or domain-specific UI that is **not** from shadcn belongs in `components/applicative/`, not in `components/ui/`.
+
+## Schemas
+
+- One domain entity per folder: `schemas/<entity-name>/index.ts`.
+- Variant/sub-schemas live in nested folders: `schemas/<entity>/<variant>/index.ts`.
+- Union schemas compose variants with `.or()` in the parent `index.ts`.
+- Schema constants use PascalCase + `Schema` suffix (e.g. `FormRequestSchema`).
+- Related unions may share a parent folder (e.g. `schemas/conversation-entry/chat-message/` and `schemas/conversation-entry/user-conversation-entry/` composed in `schemas/conversation-entry/index.ts`).
+
+## Types
+
+- `types/` is the **only** place for exported types — not hooks, components, or utils.
+- One file per type: `types/<type-name>.ts` (kebab-case file name, PascalCase type name).
+- Schema-derived types: `type X = z.infer<typeof XSchema>`.
+- Other exported types also belong here — hook value shapes (`FormValues`), shared props types, union aliases, etc.
+- Export as default: `export type { X as default }`.
+- File-local types that are never imported elsewhere may stay in their source file, but must not be exported.
+
+```typescript
+// ❌ BAD — exporting a type from a hook
+export type { FormValues };
+
+// ✅ GOOD — type lives in types/form-values.ts, hook imports it
+import type FormValues from "@/types/form-values";
+```
+
+## Enums
+
+- One file per enum: `enums/<entity-name>.ts`.
+- Use `as const` objects with numeric values.
+- Export as default.
+
+## Hooks
+
+- File name matches hook name: `hooks/useFormSubmission.ts`.
+- Extract feature/domain logic from components into hooks — not into colocated util files.
+- Private helpers used only within a hook may stay in the hook file (not exported).
+- Use named exports for hooks only: `export { useFormSubmission }` — never export types from hook files.
+- Context-colocated hooks (e.g. `useChat` defined next to `ChatProvider`) are allowed. Re-export them from `hooks/` for a stable import path:
+
+```typescript
+// hooks/useChat.ts
+export { useChat, ChatProvider } from "@/context/chat-context";
+```
+
+## Imports
+
+- Use `@/` path aliases for all cross-module imports. Prefer the specific alias when importing from a top-level folder:
+
+| Alias | Maps to |
+|-------|---------|
+| `@/components/*` | `src/components/*` |
+| `@/schemas/*` | `src/schemas/*` |
+| `@/types/*` | `src/types/*` |
+| `@/hooks/*` | `src/hooks/*` |
+| `@/enums/*` | `src/enums/*` |
+| `@/context/*` | `src/context/*` |
+| `@/llm/*` | `src/llm/*` |
+| `@/lib/*` | `src/lib/*` |
+
+- Use relative imports only for siblings within the same feature folder.
+
+```typescript
+// ✅ Cross-module
+import type FormRequest from "@/types/form-request";
+import { useFormSubmission } from "@/hooks/useFormSubmission";
+
+// ✅ Same feature folder
+import FormField from "./form-field";
+```

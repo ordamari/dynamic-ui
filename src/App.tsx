@@ -1,5 +1,5 @@
-import Conversation from "./components/applicative/conversation"
-import UserInput from "./components/applicative/user-input"
+import Conversation from "@/components/applicative/conversation"
+import UserInput from "@/components/applicative/user-input"
 import { ChatProvider } from "@/context/chat-context"
 
 function App() {
