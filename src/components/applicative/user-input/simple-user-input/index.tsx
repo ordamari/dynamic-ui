@@ -1,50 +1,62 @@
-import {
-    Field,
-    FieldLabel,
-    FieldError,
-    FieldGroup,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-
+import { Send } from "lucide-react"
 import { Controller } from "react-hook-form"
+import { Button } from "@/components/ui/button"
+import { FieldError } from "@/components/ui/field"
+import { Textarea } from "@/components/ui/textarea"
 import { useSimpleUserInput } from "@/hooks/useSimpleUserInput"
+import InputError from "../input-error"
 
 const SimpleUserInput = () => {
     const { form, onSubmit, isLoading, error } = useSimpleUserInput()
 
     return (
-        <form id="form-rhf-demo" onSubmit={form.handleSubmit(onSubmit)}>
-            <FieldGroup>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className="flex items-end gap-2 rounded-2xl border bg-background p-2 shadow-sm">
                 <Controller
                     name="message"
                     control={form.control}
                     render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor="form-rhf-demo-title">
-                                Message
-                            </FieldLabel>
-                            <Input
+                        <div className="min-w-0 flex-1">
+                            <Textarea
                                 {...field}
-                                id="form-rhf-demo-title"
                                 aria-invalid={fieldState.invalid}
-                                placeholder="Login button not working on mobile"
+                                placeholder="Type a message…"
                                 autoComplete="off"
                                 disabled={isLoading}
+                                rows={1}
+                                className="max-h-32 min-h-10 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+                                onKeyDown={(event) => {
+                                    if (
+                                        event.key === "Enter" &&
+                                        !event.shiftKey
+                                    ) {
+                                        event.preventDefault()
+                                        void form.handleSubmit(onSubmit)()
+                                    }
+                                }}
                             />
                             {fieldState.invalid && (
-                                <FieldError errors={[fieldState.error]} />
+                                <FieldError
+                                    className="px-1"
+                                    errors={[fieldState.error]}
+                                />
                             )}
-                        </Field>
+                        </div>
                     )}
                 />
-            </FieldGroup>
-            {error && <p role="alert">{error}</p>}
-            <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Sending…" : "Send"}
-            </Button>
+                <Button
+                    type="submit"
+                    size="icon"
+                    className="shrink-0 rounded-xl"
+                    disabled={isLoading}
+                    aria-label="Send message"
+                >
+                    <Send />
+                </Button>
+            </div>
+            {error && <InputError message={error} />}
         </form>
     )
 }
 
-export default SimpleUserInput;
+export default SimpleUserInput

@@ -13,6 +13,9 @@ alwaysApply: false
 - File-local props may use an inline `type FooProps = { ... }` above the component — but do not export them.
 - Default export for components: `export default Foo`.
 - Keep components focused on rendering; move logic to `hooks/` (feature/domain) or `lib/` (global pure utilities).
+- **Single responsibility** — one component, one job (e.g. empty state view, loading indicator, one message variant).
+- **Keep components short** — extract meaningful UI blocks as colocated subcomponents under the parent feature from the start; parent `index.tsx` composes them and stays thin.
+- Domain UI (copy, icons, chat-specific markup) lives in `components/applicative/`, not `components/layout/`.
 
 ## Hooks
 
@@ -43,14 +46,15 @@ alwaysApply: false
   1. Check [shadcn components](https://ui.shadcn.com/docs/components) first.
   2. If available → `pnpm dlx shadcn@latest add <component-name>`.
   3. If unavailable → implement manually in `components/ui/`.
-- In applicative components, compose from `@/components/ui/*` — do not duplicate shadcn markup inline.
-- Use Tailwind utility classes for layout and one-off styling in feature components.
+- In applicative and layout components, compose from `@/components/ui/*` — do not duplicate shadcn markup inline.
+- Use Tailwind utility classes for layout and one-off styling in feature and layout components.
+- `components/layout/` holds app shell pieces (headers, wrappers). Default export, `children` for wrappers, no domain logic — see **project-structure** rules.
 
 ## File naming
 
 | Kind | Convention | Example |
 |------|------------|---------|
-| Component folder | kebab-case | `form-submission-user-input/` |
+| Component folder | kebab-case | `empty-state/`, `loading-indicator/`, `screen-wrapper/` |
 | Hook file | camelCase | `useFormSubmission.ts` |
 | Type/schema file | kebab-case | `form-request-field.ts` |
 | Enum file | kebab-case | `form-request-field-type.ts` |

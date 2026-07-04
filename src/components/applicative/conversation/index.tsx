@@ -1,21 +1,30 @@
-import UserMessage from "@/components/applicative/user-message";
-import LlmMessage from "@/components/applicative/llm-message";
-import { useChat } from "@/hooks/useChat";
+import { useEffect, useRef } from "react"
+import ScrollPanel from "@/components/layout/scroll-panel"
+import { useChat } from "@/hooks/useChat"
+import EmptyState from "./empty-state"
+import EntryMessage from "./entry-message"
+import LoadingIndicator from "./loading-indicator"
 
 const Conversation = () => {
-    const { entries } = useChat();
+    const { entries, isLoading } = useChat()
+    const bottomRef = useRef<HTMLDivElement>(null)
+
+    const isEmpty = entries.length === 0
+
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+    }, [entries, isLoading])
 
     return (
-        <div className="flex flex-col gap-4">
-            {entries.map((entry) =>
-                entry.role === "user" ? (
-                    <UserMessage key={entry.id} message={entry.message} />
-                ) : (
-                    <LlmMessage key={entry.id} message={entry.message} />
-                ),
-            )}
-        </div>
-    );
-};
+        <ScrollPanel>
+            {isEmpty && <EmptyState />}
+            {entries.map((entry) => (
+                <EntryMessage key={entry.id} entry={entry} />
+            ))}
+            {isLoading && <LoadingIndicator />}
+            <div ref={bottomRef} aria-hidden />
+        </ScrollPanel>
+    )
+}
 
-export default Conversation;
+export default Conversation

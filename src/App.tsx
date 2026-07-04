@@ -1,14 +1,20 @@
 import Conversation from "@/components/applicative/conversation"
 import UserInput from "@/components/applicative/user-input"
+import Header from "@/components/layout/header"
+import MainWrapper from "@/components/layout/main-wrapper"
+import ScreenWrapper from "@/components/layout/screen-wrapper"
 import { ChatProvider } from "@/context/chat-context"
 
 function App() {
   return (
     <ChatProvider>
-      <div className="flex flex-col px-4 justify-between h-screen">
-      <Conversation />
-      <UserInput />
-      </div>
+      <ScreenWrapper>
+        <Header />
+        <MainWrapper>
+          <Conversation />
+          <UserInput />
+        </MainWrapper>
+      </ScreenWrapper>
     </ChatProvider>
   )
 }

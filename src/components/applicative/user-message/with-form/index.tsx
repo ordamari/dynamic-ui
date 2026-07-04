@@ -1,10 +1,11 @@
-import type FormRequestType from "@/types/form-request";
-import { useChat } from "@/hooks/useChat";
+import type { ReactNode } from "react"
+import type FormRequestType from "@/types/form-request"
+import { useChat } from "@/hooks/useChat"
 
 type WithFormProps = {
-    formId: string;
-    children: (form: FormRequestType) => React.ReactNode;
-};
+    formId: string
+    children: (form: FormRequestType) => ReactNode
+}
 
 const WithForm = ({ children, formId }: WithFormProps) => {
     const { forms } = useChat();

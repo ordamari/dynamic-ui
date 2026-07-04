@@ -10,6 +10,7 @@ alwaysApply: true
 | Folder | Purpose |
 |--------|---------|
 | `components/applicative/` | Feature UI tied to chat domain (messages, user input, conversation) |
+| `components/layout/` | App shell and page chrome (headers, screen/main wrappers) — layout only, no domain logic |
 | `components/ui/` | shadcn/ui components — add via CLI, do not hand-write unless unavailable |
 | `schemas/` | Zod validation schemas — source of truth for runtime data shapes |
 | `types/` | All exported/shared TypeScript types (schema-derived, props, hook values, etc.) |
@@ -21,11 +22,40 @@ alwaysApply: true
 
 ## Component folders
 
-- One feature per folder under `components/applicative/`, using **kebab-case** names.
+- One component per folder under `components/applicative/` and `components/layout/`, using **kebab-case** names.
 - Entry point is always `index.tsx` in the folder.
 - Colocate **subcomponents only** in the same folder (e.g. `form-field/index.tsx`).
 - Do not colocate helpers or business logic in component folders — see **Logic placement** below.
 - Do not put domain logic in `components/ui/` — keep UI primitives generic.
+
+### `components/applicative/`
+
+- Chat-domain UI composed from `@/components/ui/*` and `@/components/layout/*`.
+- One component per folder; colocate subcomponents under the parent feature (e.g. `conversation/empty-state/`, `conversation/loading-indicator/`).
+- **Single responsibility** — each component does one thing (empty view, typing indicator, one message type, one input mode).
+- **Keep components short** — if a block has its own meaning or markup, extract it as a colocated subcomponent immediately; do not leave large JSX inline in the parent.
+- Subcomponents own their full UI (copy, icons, styling) — not generic shells with `children` passed from the parent.
+- Parent feature `index.tsx` composes subcomponents and wires hooks; it should stay thin.
+- Shared across features → `applicative/<name>/` at applicative root (e.g. `assistant-avatar/`, `user-avatar/`).
+
+### `components/layout/`
+
+- App-level shell and structural wrappers only — not chat-domain UI, copy, icons, or feature markup.
+- One layout piece per folder (e.g. `header/`, `screen-wrapper/`, `main-wrapper/`, `scroll-panel/`, `composer-footer/`).
+- Wrappers accept `children: ReactNode`; optional `className` for one-off tweaks via `cn()`.
+- Keep layout components presentational — no hooks, context, or business logic unless unavoidable (e.g. a future theme toggle in the header).
+- Compose top-level shell in `App.tsx`; feature components may import layout wrappers for shared chrome (e.g. `ScrollPanel` in conversation, `ComposerFooter` in user input).
+- Do **not** put domain empty states, loading indicators, or message UI here — those belong in `applicative/`.
+- Import via `@/components/layout/<name>`.
+
+| Component | Purpose |
+|-----------|---------|
+| `screen-wrapper` | Full-viewport app shell |
+| `main-wrapper` | Centered flex column for page content |
+| `header` | Top app bar |
+| `content-container` | `max-w-3xl` horizontal constraint with padding |
+| `scroll-panel` | Flex-growing scroll area with padded content column |
+| `composer-footer` | Pinned bottom input zone |
 
 ## Logic placement
 
