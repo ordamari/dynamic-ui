@@ -2,7 +2,7 @@
 
 This document specifies the technical architecture for a maximally dynamic chat application built with **React**, **Tailwind CSS**, **shadcn/ui**, and **Base UI**. The application uses an LLM (e.g., GPT-4o-mini) with **Structured Outputs** to dynamically toggle between rendering arbitrary structured data and requesting user input via dynamically-generated forms.
 
-The system is intentionally domain-agnostic. Any domain (travel, e-commerce, HR, finance, etc.) is handled by registering a renderer — there are no hard-coded content types in the core routing logic.
+The system is intentionally domain-agnostic. Any domain (travel, e-commerce, HR, finance, etc.) is handled by registering a widget — there are no hard-coded content types in the core routing logic.
 
 ---
 
@@ -13,16 +13,18 @@ The core principle is to treat the LLM as a **state machine** that outputs a str
 The React client interprets the `type` field at runtime on `LlmMessage` entries:
 
 - `type: LlmMessageType.SIMPLE` — the assistant `message` is shown as a bubble in the message list.
+- `type: LlmMessageType.RENDER` — the assistant `message` (optional intro) plus **sanitized Tailwind HTML** in `html`, rendered inline below the intro.
 - `type: LlmMessageType.FORM_REQUEST` — the assistant `message` is shown as a bubble in the message list, and the `form` is lifted into the **input area**, replacing the free-text input until the user submits.
-- `type: LlmMessageType.RENDER` *(planned)* — the assistant `message` is shown as a bubble in the message list, and a `DynamicDataRenderer` is rendered inline below it.
+- `type: LlmMessageType.WIDGET` — the assistant `message` (optional intro) plus a **registered React widget** resolved via `contentType` and `data` (JSON string props).
 
 The form is never rendered inside a message bubble. It is the current *input mechanism* for the active turn.
 
 ```mermaid
 flowchart LR
-  LLM[LLM State Machine] -->|"type: RENDER"| MsgList["Message list\n(DynamicDataRenderer inside bubble)"]
+  LLM[LLM State Machine] -->|"type: RENDER"| HtmlBlock["Message list\n(sanitized Tailwind HTML)"]
+  LLM -->|"type: WIDGET"| WidgetBlock["Message list\n(DynamicDataRenderer)"]
   LLM -->|"type: FORM_REQUEST"| MsgBubble["Message list\n(message bubble only)"]
-  LLM -->|"type: FORM_REQUEST"| InputArea["Input area\n(DynamicFormRenderer replaces text input)"]
+  LLM -->|"type: FORM_REQUEST"| InputArea["Input area\n(form replaces text input)"]
   InputArea -->|submit| History[Conversation History]
   History --> LLM
 ```
@@ -43,8 +45,9 @@ Every LLM response is a discriminated union on numeric `type` (see `src/enums/ll
 // src/enums/llm-message-type.ts
 export const LlmMessageType = {
   SIMPLE: 1,
-  RENDER: 2,        // planned — enum exists, schema/component not yet implemented
+  RENDER: 2,
   FORM_REQUEST: 3,
+  WIDGET: 4,
 } as const;
 ```
 
@@ -82,13 +85,23 @@ const FormRequestMessageSchema = BaseLlmMessageSchema.extend({
 }).strict();
 ```
 
-**`RENDER` variant** *(planned)* — assistant text plus structured data resolved via renderer registry:
+**`RENDER` variant** — assistant intro plus free Tailwind HTML:
 
 ```typescript
-// Not yet implemented. Will extend BaseLlmMessageSchema with:
-// type: z.literal(LlmMessageType.RENDER),
-// contentType: z.string(),
-// data: z.record(z.unknown()),
+const RenderLlmMessageSchema = BaseLlmMessageSchema.extend({
+  type: z.literal(LlmMessageType.RENDER),
+  html: z.string(),
+}).strict();
+```
+
+**`WIDGET` variant** — assistant intro plus registered component props:
+
+```typescript
+const WidgetLlmMessageSchema = BaseLlmMessageSchema.extend({
+  type: z.literal(LlmMessageType.WIDGET),
+  contentType: z.string(),
+  data: z.string(), // JSON string — validated client-side against widget schema
+}).strict();
 ```
 
 ### B. Form Request Schema
@@ -139,39 +152,42 @@ const SelectFormRequestFieldSchema = FormRequestFieldBaseSchema.extend({
 
 ### C. LLM Message Variants
 
-| `type`          | Purpose                         | Key fields              | Status        |
-| --------------- | ------------------------------- | ----------------------- | ------------- |
-| `SIMPLE`        | Plain assistant text            | `message`               | Implemented   |
-| `FORM_REQUEST`  | Collect missing user input      | `message`, `form`       | Implemented   |
-| `RENDER`        | Display structured data in chat | `contentType`, `data`   | Planned       |
+| `type`          | Purpose                              | Key fields                    | Status      |
+| --------------- | ------------------------------------ | ----------------------------- | ----------- |
+| `SIMPLE`        | Plain assistant text                 | `message`                     | Implemented |
+| `RENDER`        | Free Tailwind HTML layout            | `message`, `html`             | Implemented |
+| `FORM_REQUEST`  | Collect missing user input           | `message`, `form`             | Implemented |
+| `WIDGET`        | Registered React component           | `message`, `contentType`, `data` | Implemented |
 
-### D. Content Types (`RENDER`) — Open Registry *(planned)*
+### D. Widget Registry (`WIDGET`)
 
-`contentType` will be an **open string**. There is no fixed enum. The client will resolve the correct React component at runtime via a **renderer registry**:
+`contentType` is an **open string**. The client resolves the correct React component at runtime via a **widget registry** (`src/components/applicative/renderers/registry.ts`):
 
 ```typescript
-// src/components/renderers/registry.ts — planned
-import type { ComponentType } from "react";
-import { GenericCardRenderer } from "./GenericCardRenderer";
-
-type RendererComponent = ComponentType<{ data: Record<string, unknown> }>;
-
-const registry: Record<string, RendererComponent> = {};
-
-export function registerRenderer(contentType: string, component: RendererComponent) {
-  registry[contentType] = component;
-}
-
-export function resolveRenderer(contentType: string): RendererComponent {
-  return registry[contentType] ?? GenericCardRenderer;
-}
+registerWidget({
+  contentType: "flight-details",
+  description: "...",
+  propsSchema: FlightDetailsSchema,
+  propsShape: "...",
+  component: FlightDetails,
+});
 ```
 
-- Any new domain will require only a `registerRenderer("my-type", MyComponent)` call at app startup.
-- `GenericCardRenderer` will be the universal fallback for unregistered or unknown `contentType` values.
-- Domain-specific renderers (e.g., for travel, HR, finance) are opt-in additions registered outside the core routing logic.
+- Any new domain requires only a `registerWidget(...)` call at app startup (`src/lib/register-widgets.ts`).
+- `GenericCard` is the fallback for unknown `contentType` values or invalid props.
+- The widget catalog is injected into the system prompt so the LLM knows when to use `WIDGET` vs `RENDER`.
 
-### E. Supported Field Types (`FORM_REQUEST`)
+### E. Free HTML Render (`RENDER`)
+
+When no registered widget fits, the LLM emits Tailwind HTML in the `html` field. The client:
+
+1. Sanitizes markup with DOMPurify (strips scripts, event handlers).
+2. Renders via `HtmlRenderContent` inside the message bubble.
+3. Relies on a Tailwind safelist (`@source inline(...)` in `index.css`) so LLM-emitted classes survive production builds.
+
+Design-system rules live in `src/llm/design-system-context.ts` and are included in the system prompt.
+
+### F. Supported Field Types (`FORM_REQUEST`)
 
 | Field `type`  | UI primitive                                      | Status    |
 | ------------- | ------------------------------------------------- | --------- |
@@ -235,28 +251,11 @@ const FormSubmissionUserMessageSchema = BaseUserMessageSchema.extend({
 `src/components/applicative/llm-message/index.tsx` renders **only the message bubble** for an assistant turn. It never renders form fields.
 
 - For `type: SIMPLE`: shows `message`.
+- For `type: RENDER`: shows optional `message` + `HtmlRenderContent` (sanitized Tailwind HTML).
 - For `type: FORM_REQUEST`: shows only `message`. The `form` is handled separately by the input area (see §4C).
-- For `type: RENDER` *(planned)*: shows `message` + `DynamicDataRenderer` below it.
+- For `type: WIDGET`: shows optional `message` + `DynamicDataRenderer` below it.
 
-```tsx
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Message, MessageAvatar, MessageContent } from "@/components/ui/message";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import type LlmMessageType from "@/types/llm-message";
-
-const LlmMessage = ({ message }: { message: LlmMessageType }) => (
-  <Message>
-    <MessageAvatar>
-      <Avatar><AvatarFallback>LLM</AvatarFallback></Avatar>
-    </MessageAvatar>
-    <MessageContent>
-      <Bubble variant="muted">
-        <BubbleContent>{message.message}</BubbleContent>
-      </Bubble>
-    </MessageContent>
-  </Message>
-);
-```
+`LlmMessage` routes to subcomponents under `llm-message/` (`simple-llm-message`, `render-llm-message`, `widget-llm-message`, `form-request-llm-message`).
 
 ### B. UserMessage Component
 
@@ -312,20 +311,11 @@ const LlmMessage = ({ message }: { message: LlmMessageType }) => (
 | `DATE_RANGE` | `Popover` embedding a range-based `Calendar` component                         |
 | `CHECKBOX`   | Styled `Checkbox` component                                                    |
 
-### E. Dynamic Data Renderer Guidelines *(planned)*
+### E. Dynamic Data Renderer (`WIDGET`)
 
-`DynamicDataRenderer.tsx` will **not** switch on hard-coded `contentType` values. Instead it calls `resolveRenderer(contentType)` from the registry and renders the returned component:
+`DynamicDataRenderer` parses the `data` JSON string, validates props against the widget's Zod schema via `resolveWidget(contentType)`, and renders the registered component or `GenericCard` fallback.
 
-```tsx
-import { resolveRenderer } from "@/components/renderers/registry";
-
-export function DynamicDataRenderer({ contentType, data }) {
-  const Renderer = resolveRenderer(contentType);
-  return <Renderer data={data} />;
-}
-```
-
-This means adding a new content type never touches `DynamicDataRenderer` — only a new file + `registerRenderer` call is needed.
+This means adding a new widget never touches `DynamicDataRenderer` — only a new component + `registerWidget` call is needed.
 
 ---
 
@@ -345,8 +335,10 @@ sequenceDiagram
   User->>Client: Submits form via input area
   Client->>Client: Push FORM_SUBMISSION UserMessage to history
   Client->>LLM: Form submission context
-  LLM->>Client: type: RENDER + contentType + data
-  Client->>User: Renders resolveRenderer(contentType)
+  LLM->>Client: type: WIDGET + contentType + data
+  Client->>User: Renders resolveWidget(contentType)
+  LLM->>Client: type: RENDER + html
+  Client->>User: Renders sanitized Tailwind HTML
 ```
 
 ### Step-by-step
@@ -367,7 +359,7 @@ sequenceDiagram
    [System Context: User filled form '<formId>' with data: <fieldId>=<value>, ...]
    ```
 
-7. **Final Output** — The model returns `type: RENDER` with a `contentType` it chooses and a `data` payload. The client resolves the renderer via registry and renders it — no client change required for a new domain.
+7. **Final Output** — The model returns `type: WIDGET` with a registered `contentType` and JSON `data`, or `type: RENDER` with Tailwind `html` for one-off layouts. The client renders via the widget registry or `HtmlRenderContent`.
 
 ---
 
@@ -385,9 +377,10 @@ type ConversationEntry = LlmMessage | UserMessage;
 | ------------------------------------ | ------------------------------- | --------- |
 | `UserMessageType.SIMPLE`             | `UserMessage` (text bubble)     | end       |
 | `UserMessageType.FORM_SUBMISSION`    | `UserMessage` → `UserFormSubmission` | end  |
-| `LlmMessageType.SIMPLE`              | `LlmMessage` (text bubble)      | start     |
-| `LlmMessageType.FORM_REQUEST`        | `LlmMessage` (text bubble only) | start     |
-| `LlmMessageType.RENDER` *(planned)*  | `LlmMessage` + data renderer    | start     |
+| `LlmMessageType.SIMPLE`              | `LlmMessage` (text bubble)           | start     |
+| `LlmMessageType.RENDER`              | `LlmMessage` + HTML render           | start     |
+| `LlmMessageType.FORM_REQUEST`        | `LlmMessage` (text bubble only)      | start     |
+| `LlmMessageType.WIDGET`              | `LlmMessage` + widget renderer       | start     |
 
 `UserFormSubmission` renders on the **user side** (align end) as a compact labeled key/value card — making the submitted form data a permanent, readable part of the conversation thread. It resolves field labels via `WithForm`, which looks up the original `FormRequest` by `formId`.
 
@@ -461,5 +454,5 @@ Domain-specific renderers under `renderers/` are purely additive. The core routi
 - **Form identity** — `formId` on `FORM_SUBMISSION` user messages ties submissions back to the originating request for label resolution and deduplication.
 - **Input-area forms** — `DynamicFormRenderer` always renders in the input area, replacing the text input. It is never embedded inside a message bubble.
 - **Inline data rendering** — `DynamicDataRenderer` renders inside the assistant message bubble, below the `message`. *(planned)*
-- **Open renderer registry** — New `contentType` values require only a new component + `registerRenderer` call. The router and `DynamicDataRenderer` never change. *(planned)*
+- **Open widget registry** — New `contentType` values require only a new component + `registerWidget` call. The router and `DynamicDataRenderer` never change.
 - **Domain-agnostic core** — No business domain (travel, HR, finance, etc.) is embedded in the core codebase. All domain knowledge lives in optional registered renderers.

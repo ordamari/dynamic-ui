@@ -56,12 +56,26 @@ export const llmResponseJsonSchema: Record<string, unknown> = {
         message: { type: "string" },
         type: {
             type: "number",
-            enum: [LlmMessageType.SIMPLE, LlmMessageType.FORM_REQUEST],
+            enum: [
+                LlmMessageType.SIMPLE,
+                LlmMessageType.RENDER,
+                LlmMessageType.FORM_REQUEST,
+                LlmMessageType.WIDGET,
+            ],
         },
         form: {
             anyOf: [formSchema, { type: "null" }],
         },
+        html: {
+            anyOf: [{ type: "string" }, { type: "null" }],
+        },
+        contentType: {
+            anyOf: [{ type: "string" }, { type: "null" }],
+        },
+        data: {
+            anyOf: [{ type: "string" }, { type: "null" }],
+        },
     },
-    required: ["message", "type", "form"],
+    required: ["message", "type", "form", "html", "contentType", "data"],
     additionalProperties: false,
 };

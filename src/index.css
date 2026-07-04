@@ -128,3 +128,6 @@
     @apply font-sans;
     }
 }
+
+/* Safelist Tailwind classes the LLM may emit in RENDER HTML */
+@source inline("bg-card bg-muted bg-background bg-primary bg-secondary bg-accent text-foreground text-muted-foreground text-primary text-primary-foreground text-secondary-foreground font-medium font-semibold font-bold text-xs text-sm text-base text-lg text-xl text-2xl rounded-lg rounded-xl border border-border shadow-sm flex flex-col flex-row flex-wrap items-center items-start items-end justify-between justify-center gap-1 gap-2 gap-3 gap-4 p-2 p-3 p-4 px-2 px-3 px-4 py-1 py-2 py-3 w-full min-w-0 space-y-1 space-y-2 space-y-3 divide-y divide-border grid grid-cols-2 grid-cols-3 text-left text-right text-center underline");

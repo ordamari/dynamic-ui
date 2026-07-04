@@ -12,7 +12,8 @@ In this demo, the LLM acts as a **state machine** and returns structured JSON. T
 | --- | --- |
 | **Simple message** | A normal assistant bubble |
 | **Form request** | The assistant's question in the message list, plus a **form generated on the fly** in the input area (field types, labels, and options are invented by the model) |
-| **Render** *(planned)* | Rich, domain-specific content (cards, tables, etc.) resolved through a renderer registry |
+| **Render** | Rich Tailwind HTML the model generates on the fly (sanitized and styled with the app's design tokens) |
+| **Widget** | A registered React component (e.g. flight details card) rendered with props the model supplies as JSON |
 
 The frontend does not hard-code forms or content layouts for a specific domain. The model decides what UI is needed; the client interprets and renders it. That separation — **structured output from the model, dynamic rendering in the client** — is the core idea this demo is meant to illustrate.
 
@@ -20,7 +21,7 @@ The frontend does not hard-code forms or content layouts for a specific domain. 
 
 1. The user sends a message.
 2. The LLM responds with a typed JSON payload (validated with Zod).
-3. Depending on the type, the app shows text, replaces the composer with a dynamic form, or *(planned)* renders structured data inline.
+3. Depending on the type, the app shows text, replaces the composer with a dynamic form, renders a registered widget, or renders free Tailwind HTML inline.
 4. Form submissions are recorded in conversation history and sent back to the model as context for the next turn.
 
 For the full architecture — schemas, state flow, component routing, and planned features — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

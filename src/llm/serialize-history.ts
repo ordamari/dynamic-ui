@@ -44,6 +44,24 @@ export function serializeHistory(
             };
         }
 
+        if (role === "assistant" && message.type === LlmMessageType.RENDER) {
+            const htmlPreview =
+                message.html.length > 200
+                    ? `${message.html.slice(0, 200)}…`
+                    : message.html;
+            return {
+                role: "assistant",
+                content: `${message.message}\n[Rendered HTML: ${htmlPreview}]`,
+            };
+        }
+
+        if (role === "assistant" && message.type === LlmMessageType.WIDGET) {
+            return {
+                role: "assistant",
+                content: `${message.message}\n[Widget contentType=${message.contentType} data=${message.data}]`,
+            };
+        }
+
         return { role, content: JSON.stringify(message) };
     });
 }

@@ -4,7 +4,7 @@ import type LlmMessage from "@/types/llm-message";
 import type ConversationEntry from "@/types/conversation-entry";
 import { llmResponseJsonSchema } from "@/llm/json-schema";
 import { serializeHistory } from "@/llm/serialize-history";
-import { SYSTEM_PROMPT } from "@/llm/system-prompt";
+import { getSystemPrompt } from "@/llm/system-prompt";
 
 function getOpenAIClient() {
     const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
@@ -21,7 +21,18 @@ function getOpenAIClient() {
 function normalizeLlmResponse(raw: Record<string, unknown>): Record<string, unknown> {
     if (raw.form === null) {
         delete raw.form;
-        return raw;
+    }
+
+    if (raw.html === null) {
+        delete raw.html;
+    }
+
+    if (raw.contentType === null) {
+        delete raw.contentType;
+    }
+
+    if (raw.data === null) {
+        delete raw.data;
     }
 
     if (!raw.form || typeof raw.form !== "object" || !("fields" in raw.form)) {
@@ -59,7 +70,7 @@ export async function sendChat(entries: ConversationEntry[]): Promise<LlmMessage
     const completion = await openai.chat.completions.create({
         model,
         messages: [
-            { role: "system", content: SYSTEM_PROMPT },
+            { role: "system", content: getSystemPrompt() },
             ...serializeHistory(entries),
         ],
         response_format: {
