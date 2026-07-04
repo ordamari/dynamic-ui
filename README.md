@@ -1,34 +1,48 @@
-# React + TypeScript + Vite
+# Dynamic UI Chat Demo
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This project is a **demonstration of dynamic UI** (also called *generative UI*): a chat interface where the assistant does not only reply with text — it can **shape the interface itself** based on what the conversation needs.
 
-Currently, two official plugins are available:
+## What "dynamic UI" means here
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+In a traditional chat app, the UI is fixed: a message list and a text input. Every turn looks the same.
 
-## React Compiler
+In this demo, the LLM acts as a **state machine** and returns structured JSON. The React client reads a `type` field at runtime and **switches what it renders**:
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+| Response type | What the user sees |
+| --- | --- |
+| **Simple message** | A normal assistant bubble |
+| **Form request** | The assistant's question in the message list, plus a **form generated on the fly** in the input area (field types, labels, and options are invented by the model) |
+| **Render** *(planned)* | Rich, domain-specific content (cards, tables, etc.) resolved through a renderer registry |
 
-Note: This will impact Vite dev & build performances.
+The frontend does not hard-code forms or content layouts for a specific domain. The model decides what UI is needed; the client interprets and renders it. That separation — **structured output from the model, dynamic rendering in the client** — is the core idea this demo is meant to illustrate.
 
-## Expanding the Oxlint configuration
+## How it works (briefly)
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+1. The user sends a message.
+2. The LLM responds with a typed JSON payload (validated with Zod).
+3. Depending on the type, the app shows text, replaces the composer with a dynamic form, or *(planned)* renders structured data inline.
+4. Form submissions are recorded in conversation history and sent back to the model as context for the next turn.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+For the full architecture — schemas, state flow, component routing, and planned features — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Getting started
+
+**Requirements:** Node.js, pnpm
+
+```bash
+pnpm install
+cp .env.example .env
+# Add your OpenAI API key to .env
+pnpm dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Environment variables:
+
+| Variable | Description |
+| --- | --- |
+| `VITE_OPENAI_API_KEY` | OpenAI API key (demo runs in the browser; use a backend proxy in production) |
+| `VITE_OPENAI_MODEL` | Model name (default: `gpt-4o-mini`) |
+
+## Tech stack
+
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Zod, OpenAI Structured Outputs
